@@ -19,7 +19,7 @@ Every skill repo needs the same scaffolding: a plugin manifest that matches the 
    cd ~/Development/my-skill
    ```
 
-   Without gamo: `git clone` this repo, delete `.git`, set `"name"` in `package.json`, then `git init`.
+   Without gamo: `git clone` this repo, delete `.git`, set `"name"` in `package.json`, then `git init && git add -A && git commit -m "Start from skill-template"`.
 
 2. Install. The postinstall renders the name from `package.json` into `.claude-plugin/marketplace.json`, the `name:` line of `skill/SKILL.md` and the README install blocks. Commit what it changed.
 
@@ -82,9 +82,9 @@ Every skill repo needs the same scaffolding: a plugin manifest that matches the 
 
 `bun run eval [triggers|cases] [--only id,id] [--runs 1-10] [--jobs 1-8] [--model opus] [--judge opus]`
 
-- **Triggers** run `claude -p` with this repo's `skill/` loaded as a plugin (`--plugin-dir`) and only the `Skill` tool, and stop at the first skill the model calls. A case with `"expect": true` passes when that skill is ours. A trap passes when no skill fires or another one does.
+- **Triggers** run `claude -p` with this repo's `skill/` loaded as a plugin (`--plugin-dir`) and only the `Skill` tool, and stop at the first skill the model calls. A case with `"expect": true` passes when that skill is ours. A trap passes when no skill fires or another one does. With `--runs`, a trigger has to pass every run.
 - **Cases** let the agent work with `Skill`, `Read` and `Bash(node:*)` or `Bash(bun:*)`, then a second `claude -p` judges the answer and the trail of tool calls against the criterion, through a JSON schema. A case passes at 2 of 3 runs.
-- **Isolation.** Every run starts in an empty temp folder with `--setting-sources project,local`, so your own skills, plugins and CLAUDE.md stay out of it, and nothing is written to this repo.
+- **Isolation.** Every run starts in an empty temp folder with `--setting-sources project,local`, so your own skills, plugins and CLAUDE.md stay out of it, and nothing is written to this repo. The temp folder and the project folder Claude Code makes for it under `~/.claude/projects/` are deleted after the run.
 - **Cache.** One file per case and run in `.evals/cache/`, keyed by the case, `SKILL.md` (triggers) or every file in `skill/` (cases), the model, the judge and the Claude Code version. Change none of them and a rerun makes no model calls. Failed runs (timeouts, a judge with no verdict) are not cached and are reported as `ERROR`, never as a fail.
 - **Exit code.** 0 when everything passes, 1 when a case fails, 2 for an infrastructure error or bad arguments.
 
@@ -93,8 +93,8 @@ Every skill repo needs the same scaffolding: a plugin manifest that matches the 
 `bun run release [patch|minor|major] [--dry]` runs from `main`:
 
 1. Checks the branch, a clean tree, the `origin` remote, `gh auth`, banned names, rendered files, `tsc` and `bun test`.
-2. Picks the version. If the version in `package.json` has no tag yet, it ships as is (the first release, or one that stopped halfway). Otherwise it bumps.
-3. Reads the version back out of every file that carries it: `package.json`, `.claude-plugin/marketplace.json`, the manifest inside the zip, and the built site. It stops if any disagree.
+2. Picks the version. If the version in `package.json` has no tag yet, it ships as is (the first release, or one that stopped before tagging). If its tag points at `HEAD`, it finishes that release (one that stopped after tagging). Otherwise it bumps.
+3. Writes the new version and re-renders, then reads it back out of every file that carries it: `package.json`, `.claude-plugin/marketplace.json`, the manifest inside the zip, and the built site. It stops if any disagree. `--dry` reads the files as the render would leave them and writes nothing.
 4. Commits the bump, builds `dist/<name>.zip` from the committed `skill/` and checks that every entry sits under `<name>/` with `<name>/SKILL.md` and `<name>/.claude-plugin/marketplace.json`, tags `v<version>`, pushes, and creates the GitHub release with the zip.
 5. When `site/build.ts` exists, builds the site and publishes it to the `gh-pages` branch, turning on Pages the first time.
 

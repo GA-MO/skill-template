@@ -27,8 +27,12 @@ describe("versions", () => {
   });
 
   test("an untagged version ships as is, so a release that stopped after its bump commit resumes", () => {
-    expect(chooseVersion(v("0.1.0"), new Set(), "minor")).toEqual({ version: v("0.1.0"), bumped: false });
-    expect(chooseVersion(v("0.1.0"), new Set(["v0.1.0"]), "minor")).toEqual({ version: v("0.2.0"), bumped: true });
+    expect(chooseVersion(v("0.1.0"), { all: new Set(), atHead: new Set() }, "minor")).toEqual({ version: v("0.1.0"), kind: "untagged" });
+    expect(chooseVersion(v("0.1.0"), { all: new Set(["v0.1.0"]), atHead: new Set() }, "minor")).toEqual({ version: v("0.2.0"), kind: "bump" });
+  });
+
+  test("a release that stopped after tagging is finished, not bumped again", () => {
+    expect(chooseVersion(v("0.1.1"), { all: new Set(["v0.1.0", "v0.1.1"]), atHead: new Set(["v0.1.1"]) }, "patch")).toEqual({ version: v("0.1.1"), kind: "resume" });
   });
 
   test("setPackageVersion changes only the version line and keeps the formatting", () => {

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   checkZip,
   drift,
+  MARKETPLACE,
   marketplace,
   parseIdentity,
   parseVersion,
@@ -12,7 +13,9 @@ import {
   ROOT,
   setInstallBlock,
   setSkillName,
+  SKILL_MD,
   skillName,
+  sync,
   withVersion,
   zip,
   type Identity,
@@ -39,7 +42,9 @@ describe("parseIdentity", () => {
     [{ ...PKG, name: "My-Skill" }, /name/],
     [{ ...PKG, name: "a" }, /name/],
     [{ ...PKG, name: "-skill" }, /name/],
-    [{ ...PKG, name: "x".repeat(62) }, /name/],
+    [{ ...PKG, name: "x".repeat(65) }, /name/],
+    [{ ...PKG, name: "my-skill-" }, /name/],
+    [{ ...PKG, name: "my--skill" }, /name/],
     [{ ...PKG, version: "1.0" }, /version/],
     [{ ...PKG, version: "v1.0.0" }, /version/],
     [{ ...PKG, version: "1.0.0-beta.1" }, /version/],
@@ -123,6 +128,9 @@ describe("checkZip", () => {
     bad.set("my-skill/.claude-plugin/marketplace.json", marketplace(withVersion(ID, parseVersion("9.9.9")), "./"));
     expect(checkZip(["stray.txt", ...bad.keys()], read(bad), ID).map((p) => p.kind)).toEqual(["outside-folder", "wrong-name", "wrong-version"]);
     expect(checkZip([], () => null, ID).map((p) => p.kind)).toEqual(["missing", "missing"]);
+    const broken = new Map(good);
+    broken.set("my-skill/.claude-plugin/marketplace.json", "{ not json");
+    expect(checkZip([...broken.keys()], read(broken), ID).map((p) => p.kind)).toEqual(["unreadable"]);
   });
 });
 
@@ -141,6 +149,26 @@ describe("zip", () => {
       expect(Bun.spawnSync(["unzip", "-q", made.path, "-d", join(dir, "out")]).exitCode).toBe(0);
       expect(readdirSync(join(dir, "out"))).toEqual(["my-skill"]);
       expect(JSON.parse(readFileSync(join(dir, "out", "my-skill", ".claude-plugin", "marketplace.json"), "utf8")).plugins[0].source).toBe("./");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("sync before the first commit", () => {
+  test("renders a README that git does not track yet, and skips ignored ones", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fresh-"));
+    try {
+      expect(Bun.spawnSync(["git", "init", "-q"], { cwd: dir }).exitCode).toBe(0);
+      const block = "<!-- install:start -->\nold\n<!-- install:end -->\n";
+      writeFileSync(join(dir, "package.json"), JSON.stringify(PKG));
+      cpSync(join(ROOT, "skill", "SKILL.md"), join(dir, "skill", "SKILL.md"), { recursive: true });
+      writeFileSync(join(dir, "README.md"), block);
+      writeFileSync(join(dir, ".gitignore"), "notes.md\n");
+      writeFileSync(join(dir, "notes.md"), block);
+      expect(sync(dir).toSorted()).toEqual([MARKETPLACE, "README.md", SKILL_MD]);
+      expect(readFileSync(join(dir, "README.md"), "utf8")).toContain("my-skill");
+      expect(readFileSync(join(dir, "notes.md"), "utf8")).toBe(block);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

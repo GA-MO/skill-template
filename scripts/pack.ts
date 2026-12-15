@@ -4,7 +4,12 @@ import { z } from "zod";
 
 export const ROOT = join(import.meta.dir, "..");
 
-const Name = z.string().regex(/^[a-z0-9][a-z0-9-]{1,60}$/, "use a-z, 0-9 and -, 2 to 61 characters").brand<"Name">();
+const Name = z
+  .string()
+  .min(2, "use 2 to 64 characters")
+  .max(64, "use 2 to 64 characters")
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use a-z and 0-9, words joined by single hyphens, no hyphen at either end")
+  .brand<"Name">();
 const Version = z.string().regex(/^\d+\.\d+\.\d+$/, "use MAJOR.MINOR.PATCH").brand<"Version">();
 export type Name = z.output<typeof Name>;
 export type Version = z.output<typeof Version>;
@@ -154,9 +159,9 @@ function git(root: string, args: readonly string[]): string {
   return run.stdout.toString();
 }
 
-function trackedMarkdown(root: string): readonly string[] {
+function repoMarkdown(root: string): readonly string[] {
   if (!existsSync(join(root, ".git"))) return [];
-  return git(root, ["ls-files", "--", "*.md"]).split("\n").filter((p) => p !== "" && !p.startsWith("skill/"));
+  return git(root, ["ls-files", "--cached", "--others", "--exclude-standard", "--", "*.md"]).split("\n").filter((p) => p !== "" && !p.startsWith("skill/"));
 }
 
 function reader(root: string): (path: string) => string | null {
@@ -168,14 +173,24 @@ function reader(root: string): (path: string) => string | null {
 
 export type Drift = { readonly path: string };
 
+export function afterSync(root: string, id: Identity): (path: string) => string | null {
+  const disk = reader(root);
+  const files = new Map(render(id, disk, repoMarkdown(root)).map((r) => [r.path, r.content]));
+  return (path) => files.get(path) ?? disk(path);
+}
+
+export function onDisk(root: string): (path: string) => string | null {
+  return reader(root);
+}
+
 export function drift(root = ROOT, id = readIdentity(root)): readonly Drift[] {
   const read = reader(root);
-  return render(id, read, trackedMarkdown(root)).filter((r) => read(r.path) !== r.content).map((r) => ({ path: r.path }));
+  return render(id, read, repoMarkdown(root)).filter((r) => read(r.path) !== r.content).map((r) => ({ path: r.path }));
 }
 
 export function sync(root = ROOT, id = readIdentity(root)): readonly string[] {
   const read = reader(root);
-  const changed = render(id, read, trackedMarkdown(root)).filter((r) => read(r.path) !== r.content);
+  const changed = render(id, read, repoMarkdown(root)).filter((r) => read(r.path) !== r.content);
   for (const r of changed) {
     mkdirSync(dirname(join(root, r.path)), { recursive: true });
     writeFileSync(join(root, r.path), r.content);
@@ -187,7 +202,8 @@ export type ZipProblem =
   | { readonly kind: "outside-folder"; readonly entry: string }
   | { readonly kind: "missing"; readonly entry: string }
   | { readonly kind: "wrong-name"; readonly file: string; readonly found: string | null }
-  | { readonly kind: "wrong-version"; readonly found: string };
+  | { readonly kind: "wrong-version"; readonly found: string }
+  | { readonly kind: "unreadable"; readonly file: string };
 
 export function describeZipProblem(p: ZipProblem, id: Identity): string {
   switch (p.kind) {
@@ -199,6 +215,16 @@ export function describeZipProblem(p: ZipProblem, id: Identity): string {
       return `${p.file} names "${p.found ?? "nothing"}", expected "${id.name}". Commit skill/ after \`bun run sync\`.`;
     case "wrong-version":
       return `the zip's marketplace.json says ${p.found}, expected ${id.version}`;
+    case "unreadable":
+      return `${p.file} is not a marketplace manifest with one plugin whose source is "./"`;
+  }
+}
+
+export function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
   }
 }
 
@@ -214,8 +240,8 @@ export function checkZip(entries: readonly string[], read: (entry: string) => st
   if (manifest !== null) {
     const parsed = z
       .object({ name: z.string(), plugins: z.tuple([z.object({ name: z.string(), version: z.string(), source: z.literal("./") })]) })
-      .safeParse(JSON.parse(manifest));
-    if (!parsed.success) problems.push({ kind: "wrong-name", file: manifestEntry, found: null });
+      .safeParse(parseJson(manifest));
+    if (!parsed.success) problems.push({ kind: "unreadable", file: manifestEntry });
     else {
       const plugin = parsed.data.plugins[0];
       if (parsed.data.name !== id.name || plugin.name !== id.name) problems.push({ kind: "wrong-name", file: manifestEntry, found: plugin.name });

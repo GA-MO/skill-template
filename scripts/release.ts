@@ -2,8 +2,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { checkNames } from "./names.ts";
-import { drift, MARKETPLACE, marketplace, parseVersion, readIdentity, ROOT, sync, withVersion, zip, type Identity, type Version } from "./pack.ts";
+import { checkNames, type NamesResult } from "./names.ts";
+import { afterSync, drift, MARKETPLACE, onDisk, parseJson, parseVersion, readIdentity, ROOT, sync, withVersion, zip, type Identity, type Version } from "./pack.ts";
 
 export type Bump = "patch" | "minor" | "major";
 const BUMPS: readonly Bump[] = ["patch", "minor", "major"];
@@ -35,10 +35,26 @@ export function nextVersion(v: Version, bump: Bump): Version {
   }
 }
 
-export type Target = { readonly version: Version; readonly bumped: boolean };
+export type Target = { readonly version: Version; readonly kind: "untagged" | "resume" | "bump" };
 
-export function chooseVersion(current: Version, tags: ReadonlySet<string>, bump: Bump): Target {
-  return tags.has(`v${current}`) ? { version: nextVersion(current, bump), bumped: true } : { version: current, bumped: false };
+export type Tags = { readonly all: ReadonlySet<string>; readonly atHead: ReadonlySet<string> };
+
+export function chooseVersion(current: Version, tags: Tags, bump: Bump): Target {
+  const tag = `v${current}`;
+  if (!tags.all.has(tag)) return { version: current, kind: "untagged" };
+  if (tags.atHead.has(tag)) return { version: current, kind: "resume" };
+  return { version: nextVersion(current, bump), kind: "bump" };
+}
+
+export function describeTarget(t: Target, current: Version, bump: Bump): string {
+  switch (t.kind) {
+    case "untagged":
+      return `v${current} is not tagged yet, so it ships as is`;
+    case "resume":
+      return `v${current} is tagged at HEAD, so this finishes that release`;
+    case "bump":
+      return `${bump} from ${current}`;
+  }
 }
 
 export function setPackageVersion(packageJson: string, v: Version): string {
@@ -58,7 +74,7 @@ const MarketplaceVersion = z.object({ plugins: z.tuple([z.object({ version: z.st
 
 function readJsonVersion(text: string | null, schema: "package" | "marketplace"): string | null {
   if (text === null) return null;
-  const json: unknown = JSON.parse(text);
+  const json = parseJson(text);
   return schema === "package" ? (VersionField.safeParse(json).data?.version ?? null) : (MarketplaceVersion.safeParse(json).data?.plugins[0].version ?? null);
 }
 
@@ -96,15 +112,24 @@ function gates(id: Identity, dry: boolean): readonly Check[] {
     { name: "clean tree", kind: strict(dirty === ""), detail: dirty === "" ? "nothing uncommitted" : `uncommitted: ${dirty.split("\n").length} files` },
     { name: "origin", kind: strict(remote.code === 0), detail: remote.code === 0 ? remote.out : "no origin remote; create the GitHub repo first" },
     { name: "gh", kind: strict(gh.code === 0), detail: gh.code === 0 ? "signed in" : "gh is missing or signed out; run gh auth login" },
-    names.kind === "hits"
-      ? { name: "banned names", kind: "fail", detail: `${names.hits.length} hits; run bun run check:names` }
-      : names.kind === "skipped"
-        ? { name: "banned names", kind: strict(false), detail: names.why }
-        : { name: "banned names", kind: "ok", detail: `${names.words} names, no hits` },
+    namesCheck(names, strict),
     { name: "rendered files", kind: drifted.length === 0 ? "ok" : "fail", detail: drifted.length === 0 ? "match package.json" : `stale: ${drifted.map((d) => d.path).join(", ")}; run bun run sync` },
     { name: "typecheck", kind: tsc.code === 0 ? "ok" : "fail", detail: tsc.code === 0 ? "tsc passed" : tsc.out.split("\n").slice(0, 5).join(" / ") },
     { name: "tests", kind: tests.code === 0 ? "ok" : "fail", detail: /(\d+) pass/.exec(tests.out)?.[0] ?? tests.out.split("\n").slice(-3).join(" / ") },
   ];
+}
+
+function namesCheck(names: NamesResult, strict: (ok: boolean) => Check["kind"]): Check {
+  switch (names.kind) {
+    case "hits":
+      return { name: "banned names", kind: "fail", detail: `${names.hits.length} hits; run bun run check:names` };
+    case "invalid":
+      return { name: "banned names", kind: "fail", detail: names.why };
+    case "skipped":
+      return { name: "banned names", kind: strict(false), detail: names.why };
+    case "ok":
+      return { name: "banned names", kind: "ok", detail: `${names.words} names, no hits` };
+  }
 }
 
 function hasSite(root: string): boolean {
@@ -116,12 +141,12 @@ function buildSite(id: Identity, out: string): string {
   return out;
 }
 
-function carriers(id: Identity, packageJson: string, scratch: string): readonly Carrier[] {
+function carriers(id: Identity, read: (path: string) => string | null, scratch: string): readonly Carrier[] {
   const made = zip(ROOT, id, join(scratch, `${id.name}.zip`));
   const inZip = run(["unzip", "-p", made.path, `${id.name}/${MARKETPLACE}`]);
   const list: Carrier[] = [
-    { where: "package.json", version: readJsonVersion(packageJson, "package") },
-    { where: MARKETPLACE, version: readJsonVersion(marketplace(id, "./skill"), "marketplace") },
+    { where: "package.json", version: readJsonVersion(read("package.json"), "package") },
+    { where: MARKETPLACE, version: readJsonVersion(read(MARKETPLACE), "marketplace") },
     { where: `${id.name}.zip ${id.name}/${MARKETPLACE}`, version: readJsonVersion(inZip.code === 0 ? inZip.out : null, "marketplace") },
   ];
   if (!hasSite(ROOT)) return list;
@@ -158,12 +183,13 @@ async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
   const current = readIdentity();
-  const tags = new Set(run(["git", "tag", "--list", "v*"]).out.split("\n").filter((t) => t !== ""));
+  const list = (args: readonly string[]) => new Set(run(["git", "tag", "--list", ...args, "v*"]).out.split("\n").filter((t) => t !== ""));
+  const tags: Tags = { all: list([]), atHead: list(["--points-at", "HEAD"]) };
   const target = chooseVersion(current.version, tags, o.bump);
   const id = withVersion(current, target.version);
   const packageFile = join(ROOT, "package.json");
   const packageJson = setPackageVersion(readFileSync(packageFile, "utf8"), id.version);
-  console.log(`release ${id.name} ${id.version}${target.bumped ? ` (${o.bump} from ${current.version})` : ` (v${current.version} is not tagged yet, so it ships as is)`}, tag v${id.version}`);
+  console.log(`release ${id.name} ${id.version} (${describeTarget(target, current.version, o.bump)}), tag v${id.version}`);
 
   const checks = gates(current, o.dry);
   for (const c of checks) console.log(`  ${c.kind.padEnd(4)} ${c.name.padEnd(14)} ${c.detail}`);
@@ -174,26 +200,31 @@ async function main(argv: readonly string[]): Promise<number> {
 
   const scratch = mkdtempSync(join(tmpdir(), "release-"));
   try {
-    const found = carriers(id, packageJson, scratch);
-    console.log(`version ${id.version} in every file that carries it:`);
-    for (const c of found) console.log(`  ${(c.version ?? "missing").padEnd(10)} ${c.where}`);
-    const off = disagreeing(found, id.version);
-    if (off.length > 0) {
-      console.error(`Stopped: ${off.map((c) => c.where).join(", ")} disagree.`);
-      return 1;
-    }
+    const agree = (read: (path: string) => string | null): boolean => {
+      const found = carriers(id, read, scratch);
+      console.log(`version ${id.version} in every file that carries it:`);
+      for (const c of found) console.log(`  ${(c.version ?? "missing").padEnd(10)} ${c.where}`);
+      const off = disagreeing(found, id.version);
+      if (off.length > 0) console.error(`Stopped: ${off.map((c) => c.where).join(", ")} disagree.${o.dry ? "" : " Undo the version change with: git checkout -- ."}`);
+      return off.length === 0;
+    };
     if (o.dry) {
+      const planned = afterSync(ROOT, id);
+      if (!agree((path) => (path === "package.json" ? packageJson : planned(path)))) return 1;
       console.log(`dry run: nothing written, tagged, pushed or published. Pages: ${hasSite(ROOT) ? "site/ builds" : "no site/, skipped"}.`);
       return 0;
     }
-    if (target.bumped) {
+    if (target.kind === "bump") {
       writeFileSync(packageFile, packageJson);
       sync(ROOT, id);
+    }
+    if (!agree(onDisk(ROOT))) return 1;
+    if (target.kind === "bump") {
       must(["git", "add", "-A"]);
       must(["git", "commit", "-m", `Release v${id.version}`]);
     }
     const made = zip(ROOT, id);
-    if (!tags.has(`v${id.version}`)) must(["git", "tag", "-a", `v${id.version}`, "-m", `v${id.version}`]);
+    if (!tags.all.has(`v${id.version}`)) must(["git", "tag", "-a", `v${id.version}`, "-m", `v${id.version}`]);
     must(["git", "push", "origin", "main", `v${id.version}`]);
     const exists = run(["gh", "release", "view", `v${id.version}`]).code === 0;
     if (exists) must(["gh", "release", "upload", `v${id.version}`, made.path, "--clobber"]);
