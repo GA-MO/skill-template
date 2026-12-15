@@ -24,7 +24,7 @@
       <h1>{{description}}</h1>
       <p class="lede">An Agent Skill. Ask your agent whether two colours are readable: it runs a small script that measures the WCAG ratio, says which rules pass, and suggests the nearest colour that does.</p>
       <div class="command" id="install">
-        <code id="install-command">npx skills add {{owner}}/{{name}}</code>
+        <code id="install-command">npx skills add <span class="whole">{{owner}}/{{name}}</span></code>
         <button type="button" data-copy="install-command">Copy</button>
       </div>
     </section>
@@ -62,8 +62,7 @@
           <ul class="rules" id="rules"></ul>
           <div class="fix" id="fix" hidden>
             <span class="swatch" id="fix-swatch"></span>
-            <span class="fix-label">Nearest pass</span>
-            <span id="fix-text"></span>
+            <span class="fix-copy"><span class="fix-label">Nearest pass</span><span id="fix-text"></span></span>
             <button type="button" id="use-fix">Use it</button>
           </div>
         </div>
@@ -82,7 +81,7 @@
 
   <footer class="foot">
     <span>{{name}} v{{version}}</span>
-    <span>MIT licence</span>
+    <span>{{license}} licence</span>
     <a href="{{repo}}">Source on GitHub</a>
   </footer>
 </body>

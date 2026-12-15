@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseIdentity } from "../scripts/pack.ts";
-import { build, fill } from "./build.ts";
+import { build, fill, replaceable } from "./build.ts";
 
 const ID = parseIdentity({
   name: "my-skill",
@@ -30,5 +30,27 @@ test("build writes the page, its scripts and styles with the version", async () 
     for (const script of html.matchAll(/<script[^>]+src="([^"]+)"/g)) expect(readFileSync(join(out, script[1] ?? ""), "utf8").length).toBeGreaterThan(0);
   } finally {
     rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test("the build only replaces a folder under dist/ or an empty one, never a folder with other files", async () => {
+  const root = mkdtempSync(join(tmpdir(), "site-root-"));
+  try {
+    mkdirSync(join(root, "dist", "site"), { recursive: true });
+    writeFileSync(join(root, "dist", "site", "index.html"), "old");
+    writeFileSync(join(root, "dist", "my-skill.zip"), "zip");
+    writeFileSync(join(root, "package.json"), "{}");
+    mkdirSync(join(root, "empty"));
+    expect(replaceable(join(root, "dist", "site"), root)).toBe(true);
+    expect(replaceable(join(root, "dist", "nested", "site"), root)).toBe(true);
+    expect(replaceable(join(root, "empty"), root)).toBe(true);
+    expect(replaceable(join(root, "new-folder"), root)).toBe(true);
+    expect(replaceable(root, root)).toBe(false);
+    expect(replaceable(join(root, "dist"), root)).toBe(false);
+    expect(replaceable(join(root, "dist", ".."), root)).toBe(false);
+    await expect(build(root, ID)).rejects.toThrow(/has files in it/);
+    expect(readFileSync(join(root, "package.json"), "utf8")).toBe("{}");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

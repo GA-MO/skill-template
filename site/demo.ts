@@ -1,4 +1,4 @@
-import { contrast, formatRatio, parseColour, ratio, type Colour } from "../skill/lib/contrast.ts";
+import { contrast, formatRatio, parseColour, ratio, RULES, type Check, type Colour, type Rule } from "../skill/lib/contrast.ts";
 
 function element<T extends HTMLElement>(id: string, type: new () => T): T {
   const found = document.getElementById(id);
@@ -32,6 +32,27 @@ function read(input: HTMLInputElement, pick: HTMLInputElement, error: HTMLParagr
   return parsed.ok ? parsed.colour : null;
 }
 
+function showRules(checks: readonly (Rule | Check)[]): void {
+  rules.replaceChildren(
+    ...checks.map((check) => {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = check.label;
+      const needs = document.createElement("span");
+      needs.className = "needs";
+      needs.textContent = `${check.needs}:1`;
+      const state = document.createElement("span");
+      state.className = "state";
+      if ("pass" in check) {
+        item.dataset["pass"] = String(check.pass);
+        state.textContent = check.pass ? "Pass" : "Fail";
+      } else state.textContent = "–";
+      item.append(label, needs, state);
+      return item;
+    }),
+  );
+}
+
 function update(): void {
   const fg = read(fgText, fgPick, fgError);
   const bg = read(bgText, bgPick, bgError);
@@ -41,6 +62,9 @@ function update(): void {
     ratioOut.textContent = "–";
     verdict.textContent = "Enter two colours to measure them.";
     delete verdict.dataset["pass"];
+    preview.style.removeProperty("color");
+    preview.style.removeProperty("background-color");
+    showRules(RULES);
     suggested = null;
     fix.hidden = true;
     return;
@@ -52,22 +76,7 @@ function update(): void {
   const body = result.checks[0];
   verdict.textContent = body?.pass ? "Passes AA for body text." : "Fails AA for body text.";
   verdict.dataset["pass"] = String(body?.pass ?? false);
-  rules.replaceChildren(
-    ...result.checks.map((check) => {
-      const item = document.createElement("li");
-      item.dataset["pass"] = String(check.pass);
-      const label = document.createElement("span");
-      label.textContent = check.label;
-      const needs = document.createElement("span");
-      needs.className = "needs";
-      needs.textContent = `${check.needs}:1`;
-      const state = document.createElement("span");
-      state.className = "state";
-      state.textContent = check.pass ? "Pass" : "Fail";
-      item.append(label, needs, state);
-      return item;
-    }),
-  );
+  showRules(result.checks);
   suggested = result.fix;
   fix.hidden = suggested === null;
   if (suggested !== null) {
