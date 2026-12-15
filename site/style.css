@@ -63,7 +63,7 @@ h2 { font-size: 22px; letter-spacing: -0.01em; margin: 0 0 var(--s5); font-weigh
 .demo-grid { display: grid; gap: var(--s5); }
 .inputs, .result { border: 1px solid var(--line); border-radius: var(--r); padding: var(--s5); background: var(--paper); }
 .result { background: var(--tint); }
-.inputs { display: grid; gap: var(--s4); align-content: start; }
+.inputs { display: grid; gap: var(--s4); grid-template-rows: auto auto auto 1fr; }
 .field label { display: block; font-size: 14px; font-weight: 550; color: var(--ink-2); margin-bottom: var(--s2); }
 .control { display: flex; gap: var(--s2); }
 .control input[type="color"] { inline-size: 44px; block-size: 44px; padding: var(--s1); border: 1px solid var(--line); border-radius: var(--r-in); background: var(--paper); cursor: pointer; flex: none; }
@@ -73,7 +73,7 @@ h2 { font-size: 22px; letter-spacing: -0.01em; margin: 0 0 var(--s5); font-weigh
 .error { margin: var(--s2) 0 0; font-size: 13px; color: var(--fail); min-height: 1.4em; }
 .error:empty { min-height: 0; margin: 0; }
 .swap { justify-self: start; }
-.preview { border-radius: var(--r-in); padding: var(--s5); border: 1px solid var(--line); transition: color 200ms var(--ease), background-color 200ms var(--ease); }
+.preview { display: grid; align-content: center; border-radius: var(--r-in); padding: var(--s5); border: 1px solid var(--line); transition: color 200ms var(--ease), background-color 200ms var(--ease); }
 .preview p { margin: 0; }
 .preview .large { font-size: 24px; line-height: 1.25; margin-bottom: var(--s2); }
 
@@ -96,6 +96,7 @@ h2 { font-size: 22px; letter-spacing: -0.01em; margin: 0 0 var(--s5); font-weigh
 .swatch { inline-size: 20px; block-size: 20px; border-radius: var(--r-sm); border: 1px solid rgb(0 0 0 / 0.12); flex: none; }
 .rules li:not([data-pass]) .state { color: var(--ink-3); }
 body[data-demo="invalid"] .preview { border-style: dashed; }
+body[data-demo="invalid"] .ratio { color: var(--line-2); }
 
 .chat { display: grid; gap: var(--s3); max-width: 680px; }
 .chat p { margin: 0; padding: var(--s4) var(--s5); border-radius: var(--r); }
