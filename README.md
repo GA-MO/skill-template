@@ -54,7 +54,7 @@ Every skill repo needs the same scaffolding: a plugin manifest that matches the 
 
 7. Write the README: `git mv -f README.skill.md README.md`, then rewrite its title, pitch, Use, What you get and Numbers. Keep the `<!-- install:start -->` block: `bun run sync` writes it. Run `bun run hero` for the image.
 
-8. Put the names that must never appear in this repo (clients, companies, products you studied) in `.banned-names`, one per line. Git ignores the file. `bun run check:names` fails on any of them in a tracked file or file name, and a release refuses to run without the list.
+8. Put the names that must never appear in this repo (clients, companies, products you studied) in `.banned-names`, one per line. Git ignores the file. `bun run check:names` fails on any of them in a file or file name git would commit (tracked, or new and not ignored), and a release refuses to run without the list.
 
 9. Release. Publishing is outside your machine, so ask the owner first. Create the GitHub repo (`gh repo create`), then:
 

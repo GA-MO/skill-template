@@ -89,7 +89,7 @@ h2 { font-size: 22px; letter-spacing: -0.01em; margin: 0 0 var(--s5); font-weigh
 .rules [data-pass="true"] .state { color: var(--pass); background: var(--pass-tint); }
 .rules [data-pass="false"] .state { color: var(--fail); background: var(--fail-tint); }
 .fix { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s4); padding: var(--s3) var(--s3) var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-in); background: var(--paper); font-size: 15px; }
-.fix[hidden] { display: flex; visibility: hidden; }
+.fix[hidden] { display: none; }
 .fix-copy { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s2); }
 .fix-label { color: var(--ink-2); white-space: nowrap; }
 .fix #fix-text { font-family: var(--mono); font-size: 14px; white-space: nowrap; }
@@ -109,6 +109,7 @@ body[data-demo="invalid"] .ratio { color: var(--ink-3); }
 
 @media (min-width: 800px) {
   .demo-grid { grid-template-columns: 1fr 1fr; }
+  .fix[hidden] { display: flex; visibility: hidden; }
 }
 @media (max-width: 480px) {
   .bar nav { gap: var(--s4); }

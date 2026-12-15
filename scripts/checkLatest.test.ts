@@ -74,7 +74,7 @@ describe("classify", () => {
   });
 
   test("fails only for a major behind or a pin inside the cooldown", () => {
-    expect(isFailure({ kind: "major-behind", latest: "2.0.0" })).toBe(true);
+    expect(isFailure({ kind: "major-behind", allowed: "2.0.0" })).toBe(true);
     expect(isFailure({ kind: "too-new", allowed: "2.0.0" })).toBe(true);
     expect(isFailure({ kind: "patch-behind", allowed: "2.0.1" })).toBe(false);
     expect(isFailure({ kind: "cooldown", latest: "2.0.1" })).toBe(false);
@@ -89,11 +89,11 @@ test("renderTable names the version and status of every package", () => {
   const table = renderTable(
     [
       { name: "zod", registryName: "zod", pinned: "4.6.7", latest: "4.6.7", allowed: "4.6.7", status: { kind: "latest" } },
-      { name: "typescript", registryName: "typescript", pinned: "6.0.0", latest: "7.0.2", allowed: "7.0.1", status: { kind: "major-behind", latest: "7.0.2" } },
+      { name: "typescript", registryName: "typescript", pinned: "6.0.0", latest: "7.0.2", allowed: "7.0.1", status: { kind: "major-behind", allowed: "7.0.1" } },
     ],
     "2026-12-10",
   );
   expect(table).toContain("| zod | 4.6.7 | 4.6.7 | latest |");
-  expect(table).toContain("| typescript | 6.0.0 | 7.0.2 | major behind 7.0.2 |");
+  expect(table).toContain("| typescript | 6.0.0 | 7.0.2 | major behind 7.0.1 |");
   expect(table).toContain("2026-12-10");
 });

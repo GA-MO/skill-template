@@ -16,7 +16,7 @@ One Agent Skill per repo: `skill/` is the skill as it ships, everything else bui
 | `scripts/pack.ts` | Renders the manifest, the SKILL.md name and README install blocks from `package.json`, and builds the zip. |
 | `scripts/eval.ts`, `scripts/claude.ts` | The evals. `claude.ts` is the only code that runs `claude -p`. |
 | `scripts/release.ts` | Bump, check, zip, tag, GitHub release, Pages. |
-| `scripts/names.ts` | Fails on any name from the untracked `.banned-names` in tracked files. |
+| `scripts/names.ts` | Fails on any name from the gitignored `.banned-names` in files git tracks or would add. |
 | `site/` | Optional showcase: `index.html`, `style.css`, `site.ts`, and the sample's `demo.ts`. `build.ts` fills `{{name}}`-style placeholders. |
 | `docs/design.md` | What this skill is for, who uses it and how it works. Keep it current. |
 | `docs/decisions/` | Why a library or approach was picked. |
