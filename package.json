@@ -22,6 +22,7 @@
     "zip": "bun scripts/pack.ts zip",
     "hero": "bun scripts/hero.ts",
     "site": "bun site/build.ts",
+    "site:dev": "bun site/serve.ts",
     "release": "bun scripts/release.ts"
   },
   "dependencies": {},

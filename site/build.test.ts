@@ -1,0 +1,33 @@
+import { expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseIdentity } from "../scripts/pack.ts";
+import { build, fill } from "./build.ts";
+
+const ID = parseIdentity({
+  name: "my-skill",
+  version: "1.0.0",
+  description: 'Fast <b>"bold"</b> & safe',
+  author: { name: "Someone", url: "https://github.com/someone" },
+  license: "MIT",
+  keywords: [],
+});
+
+test("fill escapes values and refuses a placeholder it does not know", () => {
+  expect(fill("<h1>{{description}}</h1> v{{version}}", ID)).toBe("<h1>Fast &lt;b&gt;&quot;bold&quot;&lt;/b&gt; &amp; safe</h1> v1.0.0");
+  expect(() => fill("{{nmae}}", ID)).toThrow(/\{\{nmae\}\}/);
+});
+
+test("build writes the page, its scripts and styles with the version", async () => {
+  const out = mkdtempSync(join(tmpdir(), "site-"));
+  try {
+    await build(out, ID);
+    const html = readFileSync(join(out, "index.html"), "utf8");
+    expect(html).toContain("my-skill v1.0.0");
+    expect(html).not.toContain("{{");
+    for (const file of ["site.js", "demo.js", "style.css"]) expect(readFileSync(join(out, file), "utf8").length).toBeGreaterThan(0);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
