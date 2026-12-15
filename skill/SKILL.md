@@ -1,6 +1,6 @@
 ---
 name: skill-template
-description: Measure the WCAG contrast ratio between a text or icon colour and its background, say which AA and AAA rules pass, and suggest the nearest colour that passes. Use when someone asks whether a colour pair is readable, accessible or passes WCAG, gives two colours and asks about their contrast, or wants a darker or lighter shade that passes AA. Not for writing CSS, converting colour formats or editing photos.
+description: Measure the WCAG contrast ratio between a text or icon colour and its background, say which AA and AAA rules pass, and suggest the nearest colour that passes. Use only when the question is about contrast: someone asks whether a colour pair is readable, accessible or passes WCAG, gives two colours and asks about their contrast, or wants a darker or lighter shade that passes AA. Not for writing CSS or styling links and buttons, converting colour formats or editing photos, unless contrast is asked about.
 ---
 
 # Contrast
