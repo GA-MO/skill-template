@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkNames, parseBanned } from "./names.ts";
@@ -15,7 +15,9 @@ describe("parseBanned", () => {
   });
 
   test("refuses names so short they match everything", () => {
-    expect(() => parseBanned("ab\nfine\n")).toThrow(/shorter than 3/);
+    const banned = parseBanned("ab\nfine\n");
+    expect(banned.kind).toBe("invalid");
+    if (banned.kind === "invalid") expect(banned.why).toContain("shorter than 3");
   });
 });
 
@@ -46,12 +48,33 @@ describe("checkNames on a real git repo", () => {
 
     writeFileSync(join(dir, "README.md"), "Made for everyone.\n");
     git("rm", "-q", "--cached", "for-foo.bar.txt");
+    unlinkSync(join(dir, "for-foo.bar.txt"));
     expect(checkNames(dir).kind).toBe("ok");
+  });
+
+  test("catches a name in a file that is not added yet, so the next commit cannot ship it", () => {
+    writeFileSync(join(dir, "notes.md"), "draft for quuxly\n");
+    writeFileSync(join(dir, "quuxly-plan.txt"), "plain\n");
+    const result = checkNames(dir);
+    expect(result.kind).toBe("hits");
+    if (result.kind === "hits") expect(result.hits.map((h) => h.where)).toEqual(["notes.md:1", "quuxly-plan.txt"]);
+    unlinkSync(join(dir, "notes.md"));
+    unlinkSync(join(dir, "quuxly-plan.txt"));
+    expect(checkNames(dir).kind).toBe("ok");
+  });
+
+  test("ignored files are not checked", () => {
+    writeFileSync(join(dir, ".gitignore"), ".banned-names\nscratch.txt\n");
+    writeFileSync(join(dir, "scratch.txt"), "quuxly\n");
+    expect(checkNames(dir).kind).toBe("ok");
+    unlinkSync(join(dir, "scratch.txt"));
   });
 
   test("refuses to run when the list itself is tracked", () => {
     git("add", "-f", ".banned-names");
-    expect(() => checkNames(dir)).toThrow(/tracked by git/);
+    const result = checkNames(dir);
+    expect(result.kind).toBe("invalid");
+    if (result.kind === "invalid") expect(result.why).toContain("git rm --cached .banned-names");
     git("rm", "-q", "--cached", ".banned-names");
   });
 });
