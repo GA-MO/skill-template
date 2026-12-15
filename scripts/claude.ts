@@ -1,5 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 
@@ -78,10 +78,15 @@ export function steps(text: string): readonly Step[] {
 
 export type RunOptions = { readonly model: string; readonly timeoutMs: number };
 
+function projectFolder(cwd: string): string {
+  return join(process.env["CLAUDE_CONFIG_DIR"] ?? join(homedir(), ".claude"), "projects", realpathSync(cwd).replace(/[^a-zA-Z0-9]/g, "-"));
+}
+
 async function lines(args: readonly string[], prompt: string, timeoutMs: number, onLine: (line: string) => boolean): Promise<{ readonly timedOut: boolean; readonly stderr: string }> {
   const cwd = mkdtempSync(join(tmpdir(), "skill-eval-"));
   try {
     const proc = Bun.spawn(["claude", "-p", ...args], { cwd, stdin: new Blob([prompt]), stdout: "pipe", stderr: "pipe" });
+    const stderrText = new Response(proc.stderr).text();
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -101,11 +106,12 @@ async function lines(args: readonly string[], prompt: string, timeoutMs: number,
       }
     }
     if (!stopped && buffer.trim() !== "") onLine(buffer);
-    const stderr = stopped ? "" : await new Response(proc.stderr).text();
+    const stderr = stopped ? "" : await stderrText;
     await proc.exited;
     clearTimeout(timer);
     return { timedOut, stderr: stderr.trim() };
   } finally {
+    rmSync(projectFolder(cwd), { recursive: true, force: true });
     rmSync(cwd, { recursive: true, force: true });
   }
 }

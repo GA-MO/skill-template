@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join } from "node:path";
 import { z } from "zod";
 import { act, claudeVersion, judge, probe, type Fired } from "./claude.ts";
-import { ROOT, SKILL_MD, skillName } from "./pack.ts";
+import { parseJson, ROOT, SKILL_MD, skillName } from "./pack.ts";
 
 const Id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "use a-z, 0-9 and -");
 const Trigger = z.strictObject({ id: Id, prompt: z.string().trim().min(1), expect: z.boolean() });
@@ -157,7 +157,7 @@ export function fileCache(dir: string): Cache {
     read: (key) => {
       const file = join(dir, `${key}.json`);
       if (!existsSync(file)) return null;
-      const parsed = Stored.safeParse(JSON.parse(readFileSync(file, "utf8")));
+      const parsed = Stored.safeParse(parseJson(readFileSync(file, "utf8")));
       return parsed.success ? parsed.data : null;
     },
     write: (key, o) => {
@@ -207,8 +207,8 @@ export async function execute(jobs: readonly Job[], cache: Cache, runner: Runner
 
 export type Grade = { readonly suite: Suite; readonly id: string; readonly kind: "pass" | "fail" | "error"; readonly passes: number; readonly runs: number; readonly details: readonly string[] };
 
-export function enough(passes: number, runs: number): boolean {
-  return passes * 3 >= runs * 2;
+export function enough(suite: Suite, passes: number, runs: number): boolean {
+  return suite === "triggers" ? passes === runs : passes * 3 >= runs * 2;
 }
 
 export function grade(results: readonly Result[]): readonly Grade[] {
@@ -218,7 +218,7 @@ export function grade(results: readonly Result[]): readonly Grade[] {
     if (first === undefined) return [];
     const passes = rs.filter((r) => r.outcome.kind === "pass").length;
     const errors = rs.filter((r) => r.outcome.kind === "error").length;
-    const kind = enough(passes, rs.length) ? "pass" : enough(passes + errors, rs.length) ? "error" : "fail";
+    const kind = enough(first.job.suite, passes, rs.length) ? "pass" : enough(first.job.suite, passes + errors, rs.length) ? "error" : "fail";
     const details = [...new Set(rs.toSorted((a, b) => a.job.run - b.job.run).map((r) => `${r.outcome.kind}: ${r.outcome.detail}`))];
     return [{ suite: first.job.suite, id: first.job.item.id, kind, passes, runs: rs.length, details }];
   });

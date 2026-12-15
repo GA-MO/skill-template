@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { firstSkill, judgePrompt, steps } from "./claude.ts";
@@ -196,9 +196,24 @@ describe("execute with a cache", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("a cache file cut off mid-write is a miss that reruns, not a crash", () => {
+    const dir = mkdtempSync(join(tmpdir(), "eval-cache-"));
+    try {
+      writeFileSync(join(dir, "k.json"), '{"kind":"pa');
+      expect(fileCache(dir).read("k")).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("grade", () => {
+  test("a trigger has to pass every run, since a skill that misfires one time in three still misfires", () => {
+    expect(enough("triggers", 3, 3)).toBe(true);
+    expect(enough("triggers", 2, 3)).toBe(false);
+  });
+
   const result = (id: string, run: number, kind: Outcome["kind"]) => ({
     job: { suite: "cases" as const, item: { id, prompt: "p", criterion: "c" }, run, key: `${id}${run}` },
     outcome: { kind, detail: kind },
@@ -206,8 +221,8 @@ describe("grade", () => {
   });
 
   test("two of three is a pass, one of three a fail, and an infra error that could flip it is an error", () => {
-    expect(enough(2, 3)).toBe(true);
-    expect(enough(1, 3)).toBe(false);
+    expect(enough("cases", 2, 3)).toBe(true);
+    expect(enough("cases", 1, 3)).toBe(false);
     const grades = grade([
       result("a", 0, "pass"), result("a", 1, "fail"), result("a", 2, "pass"),
       result("b", 0, "pass"), result("b", 1, "fail"), result("b", 2, "fail"),
