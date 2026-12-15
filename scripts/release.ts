@@ -141,7 +141,7 @@ function buildSite(id: Identity, out: string): string {
   return out;
 }
 
-function carriers(id: Identity, read: (path: string) => string | null, scratch: string): readonly Carrier[] {
+function carriers(id: Identity, read: (path: string) => string | null, scratch: string, site: string | null): readonly Carrier[] {
   const made = zip(ROOT, id, join(scratch, `${id.name}.zip`));
   const inZip = run(["unzip", "-p", made.path, `${id.name}/${MARKETPLACE}`]);
   const list: Carrier[] = [
@@ -149,8 +149,8 @@ function carriers(id: Identity, read: (path: string) => string | null, scratch: 
     { where: MARKETPLACE, version: readJsonVersion(read(MARKETPLACE), "marketplace") },
     { where: `${id.name}.zip ${id.name}/${MARKETPLACE}`, version: readJsonVersion(inZip.code === 0 ? inZip.out : null, "marketplace") },
   ];
-  if (!hasSite(ROOT)) return list;
-  const page = readFileSync(join(buildSite(id, join(scratch, "site")), "index.html"), "utf8");
+  if (site === null) return list;
+  const page = readFileSync(join(site, "index.html"), "utf8");
   return [...list, { where: "site index.html", version: page.includes(`v${id.version}`) ? id.version : null }];
 }
 
@@ -166,8 +166,8 @@ export function siteCommit(root: string, dir: string, message: string): string {
   return git(["commit-tree", git(["write-tree"]), "-m", message]);
 }
 
-function pages(id: Identity, scratch: string): string {
-  const commit = siteCommit(ROOT, buildSite(id, join(scratch, "site")), `Site for v${id.version}`);
+function pages(id: Identity, site: string): string {
+  const commit = siteCommit(ROOT, site, `Site for v${id.version}`);
   must(["git", "push", "-f", "origin", `${commit}:refs/heads/gh-pages`]);
   const repo = `repos/${id.owner}/${id.name}/pages`;
   if (run(["gh", "api", repo]).code !== 0) must(["gh", "api", "-X", "POST", repo, "-f", "source[branch]=gh-pages", "-f", "source[path]=/"]);
@@ -200,8 +200,9 @@ async function main(argv: readonly string[]): Promise<number> {
 
   const scratch = mkdtempSync(join(tmpdir(), "release-"));
   try {
+    const site = hasSite(ROOT) ? buildSite(id, join(scratch, "site")) : null;
     const agree = (read: (path: string) => string | null): boolean => {
-      const found = carriers(id, read, scratch);
+      const found = carriers(id, read, scratch, site);
       console.log(`version ${id.version} in every file that carries it:`);
       for (const c of found) console.log(`  ${(c.version ?? "missing").padEnd(10)} ${c.where}`);
       const off = disagreeing(found, id.version);
@@ -211,7 +212,7 @@ async function main(argv: readonly string[]): Promise<number> {
     if (o.dry) {
       const planned = afterSync(ROOT, id);
       if (!agree((path) => (path === "package.json" ? packageJson : planned(path)))) return 1;
-      console.log(`dry run: nothing written, tagged, pushed or published. Pages: ${hasSite(ROOT) ? "site/ builds" : "no site/, skipped"}.`);
+      console.log(`dry run: nothing written, tagged, pushed or published. Pages: ${site === null ? "no site/, skipped" : "site/ built, the same folder gh-pages would get"}.`);
       return 0;
     }
     if (target.kind === "bump") {
@@ -230,7 +231,7 @@ async function main(argv: readonly string[]): Promise<number> {
     if (exists) must(["gh", "release", "upload", `v${id.version}`, made.path, "--clobber"]);
     else must(["gh", "release", "create", `v${id.version}`, made.path, "--title", `v${id.version}`, "--generate-notes"]);
     console.log(`released v${id.version} with ${id.name}.zip (${made.bytes} bytes): ${id.repo}/releases/tag/v${id.version}`);
-    if (hasSite(ROOT)) console.log(`site: ${pages(id, scratch)}`);
+    if (site !== null) console.log(`site: ${pages(id, site)}`);
     return 0;
   } finally {
     rmSync(scratch, { recursive: true, force: true });
