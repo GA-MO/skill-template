@@ -87,7 +87,10 @@ describe("render", () => {
     expect(out.endsWith("<!-- install:end -->\n\n## Use\n")).toBe(true);
     expect(setInstallBlock(out, ID)).toBe(out);
     expect(setInstallBlock("# no markers\n", ID)).toBe("# no markers\n");
-    expect(() => setInstallBlock("<!-- install:end -->\n<!-- install:start -->\n", ID)).toThrow(/no <!-- install:end -->/);
+    expect(() => setInstallBlock("<!-- install:end -->\n<!-- install:start -->\n", ID)).toThrow(/needs a line/);
+    expect(() => setInstallBlock("<!-- install:start -->\nno end\n", ID)).toThrow(/needs a line/);
+    const prose = "Keep the `<!-- install:start -->` block in your README.\n";
+    expect(setInstallBlock(prose, ID)).toBe(prose);
   });
 
   test("render is stable: rendering its own output changes nothing", () => {

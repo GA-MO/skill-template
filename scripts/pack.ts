@@ -121,11 +121,15 @@ export function installBlock(id: Identity): string {
   ].join("\n");
 }
 
+function markerLine(markdown: string, marker: string): number {
+  return new RegExp(`^${marker}$`, "m").exec(markdown)?.index ?? -1;
+}
+
 export function setInstallBlock(markdown: string, id: Identity): string {
-  const start = markdown.indexOf(INSTALL_START);
-  const end = markdown.indexOf(INSTALL_END);
-  if (start === -1) return markdown;
-  if (end < start) throw new Error(`${INSTALL_START} has no ${INSTALL_END} after it`);
+  const start = markerLine(markdown, INSTALL_START);
+  const end = markerLine(markdown, INSTALL_END);
+  if (start === -1 && end === -1) return markdown;
+  if (start === -1 || end < start) throw new Error(`a line ${INSTALL_START} needs a line ${INSTALL_END} after it`);
   return `${markdown.slice(0, start + INSTALL_START.length)}\n${installBlock(id)}\n${markdown.slice(end)}`;
 }
 
