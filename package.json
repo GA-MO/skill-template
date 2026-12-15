@@ -1,0 +1,33 @@
+{
+  "name": "skill-template",
+  "version": "0.1.0",
+  "description": "Check the contrast of two colours against WCAG with a script, not by eye",
+  "author": { "name": "GA-MO", "url": "https://github.com/GA-MO" },
+  "license": "MIT",
+  "keywords": ["accessibility", "contrast", "wcag", "colour"],
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "engines": { "bun": ">=1.4.4" },
+  "trustedDependencies": [],
+  "scripts": {
+    "postinstall": "bun scripts/pack.ts sync",
+    "sync": "bun scripts/pack.ts sync",
+    "typecheck": "tsc -p .",
+    "test": "bun test",
+    "check": "tsc -p . && bun test && bun scripts/names.ts",
+    "check:names": "bun scripts/names.ts",
+    "check:latest": "bun scripts/checkLatest.ts",
+    "eval": "bun scripts/eval.ts",
+    "zip": "bun scripts/pack.ts zip",
+    "hero": "bun scripts/hero.ts",
+    "site": "bun site/build.ts",
+    "release": "bun scripts/release.ts"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "7.0.2",
+    "zod": "4.6.7"
+  }
+}

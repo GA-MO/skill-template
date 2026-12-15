@@ -1,0 +1,33 @@
+{
+  "name": "skill-template",
+  "description": "Check the contrast of two colours against WCAG with a script, not by eye",
+  "owner": {
+    "name": "GA-MO",
+    "url": "https://github.com/GA-MO"
+  },
+  "plugins": [
+    {
+      "name": "skill-template",
+      "source": "./skill",
+      "description": "Check the contrast of two colours against WCAG with a script, not by eye",
+      "version": "0.1.0",
+      "author": {
+        "name": "GA-MO",
+        "url": "https://github.com/GA-MO"
+      },
+      "homepage": "https://github.com/GA-MO/skill-template",
+      "repository": "https://github.com/GA-MO/skill-template",
+      "license": "MIT",
+      "keywords": [
+        "accessibility",
+        "contrast",
+        "wcag",
+        "colour"
+      ],
+      "strict": false,
+      "skills": [
+        "./"
+      ]
+    }
+  ]
+}

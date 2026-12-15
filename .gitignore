@@ -1,0 +1,7 @@
+node_modules
+dist
+.evals
+.banned-names
+.twin-scratch
+.DS_Store
+*.log
