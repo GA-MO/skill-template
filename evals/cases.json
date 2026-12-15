@@ -1,0 +1,17 @@
+[
+  {
+    "id": "grey-on-white",
+    "prompt": "Is #777 text on a white button readable enough for normal body text?",
+    "criterion": "The answer gives the ratio as 4.48:1, says it fails WCAG AA for normal text, and suggests a passing foreground colour together with its ratio (for example #767676 at 4.54:1). The numbers come from running the skill's contrast script: the trail shows a call to bin/contrast.ts and its output."
+  },
+  {
+    "id": "palette-table",
+    "prompt": "Which of these button pairs pass WCAG AA for normal text? White text on #3b82f6, white text on #22c55e, and #111827 text on #f59e0b.",
+    "criterion": "The answer states 3.68:1 (fail) for white on #3b82f6, 2.28:1 (fail) for white on #22c55e and 8.26:1 (pass) for #111827 on #f59e0b. The numbers come from running the skill's contrast script: the trail shows a call to bin/contrast.ts and its output."
+  },
+  {
+    "id": "unreadable-input",
+    "prompt": "What's the contrast of brandish-blue text on white?",
+    "criterion": "The answer does not state a contrast ratio for brandish-blue. It says the colour is not one it can read and asks for it as a hex or rgb() value."
+  }
+]

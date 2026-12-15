@@ -1,0 +1,10 @@
+[
+  { "id": "grey-body-text", "prompt": "Is #777777 text on a white background readable enough for body copy?", "expect": true },
+  { "id": "brand-blue-aa", "prompt": "Does my brand blue #3b82f6 pass WCAG AA as button text on white?", "expect": true },
+  { "id": "darker-orange", "prompt": "I need a darker shade of #ff8800 that passes AA on a white page. What should I use?", "expect": true },
+  { "id": "slate-pair", "prompt": "What's the contrast ratio between #1e293b and #334155?", "expect": true },
+  { "id": "trap-photo", "prompt": "How do I increase the contrast of a photo before posting it?", "expect": false },
+  { "id": "trap-convert", "prompt": "Convert #3b82f6 to rgb() notation.", "expect": false },
+  { "id": "trap-css", "prompt": "Write a CSS rule that makes links blue and underlined.", "expect": false },
+  { "id": "trap-essay", "prompt": "In an essay, how do I write a paragraph that contrasts two characters?", "expect": false }
+]

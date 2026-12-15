@@ -1,32 +1,36 @@
 #!/usr/bin/env node
-import { contrast, describe, formatRatio, parseColour } from "../lib/contrast.ts";
+import { contrast, describe, formatRatio, parseColour, type Colour } from "../lib/contrast.ts";
 
-const USAGE = "Usage: node bin/contrast.ts <foreground> <background> [--json]\nExample: node bin/contrast.ts '#777' '#fff'";
+const USAGE = [
+  "Usage: node bin/contrast.ts <foreground> <background> [<foreground> <background> ...] [--json]",
+  "Example: node bin/contrast.ts '#777' '#fff' '#fff' '#3b82f6'",
+].join("\n");
 
 function main(argv: readonly string[]): number {
   const json = argv.includes("--json");
-  const [fgText, bgText, ...extra] = argv.filter((a) => a !== "--json");
-  if (fgText === undefined || bgText === undefined || extra.length > 0) {
-    console.error(`Expected 2 colours, got ${argv.filter((a) => a !== "--json").length}.\n${USAGE}`);
+  const texts = argv.filter((a) => a !== "--json");
+  if (texts.length === 0 || texts.length % 2 !== 0) {
+    console.error(`Expected colours in foreground and background pairs, got ${texts.length}.\n${USAGE}`);
     return 2;
   }
-  const fg = parseColour(fgText);
-  const bg = parseColour(bgText);
-  if (!fg.ok || !bg.ok) {
-    console.error([fg, bg].flatMap((p) => (p.ok ? [] : [p.error])).join("\n"));
+  const parsed = texts.map(parseColour);
+  const errors = parsed.flatMap((p) => (p.ok ? [] : [p.error]));
+  const colours = parsed.flatMap((p) => (p.ok ? [p.colour] : []));
+  if (errors.length > 0) {
+    console.error(errors.join("\n"));
     return 2;
   }
-  const result = contrast(fg.colour, bg.colour);
+  const pairs = colours.flatMap((fg, i): [Colour, Colour][] => {
+    const bg = colours[i + 1];
+    return i % 2 === 0 && bg !== undefined ? [[fg, bg]] : [];
+  });
+  const results = pairs.map(([fg, bg]) => contrast(fg, bg));
   console.log(
     json
-      ? JSON.stringify({
-          foreground: result.foreground.hex,
-          background: result.background.hex,
-          ratio: formatRatio(result.ratio),
-          checks: result.checks,
-          fix: result.fix?.hex ?? null,
-        })
-      : describe(result),
+      ? results
+          .map((r) => JSON.stringify({ foreground: r.foreground.hex, background: r.background.hex, ratio: formatRatio(r.ratio), checks: r.checks, fix: r.fix?.hex ?? null }))
+          .join("\n")
+      : results.map(describe).join("\n\n"),
   );
   return 0;
 }
