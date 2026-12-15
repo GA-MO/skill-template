@@ -48,6 +48,7 @@ export type NamesResult =
 export function checkNames(root = ROOT): NamesResult {
   if (isTracked(root, BANNED_FILE)) return { kind: "invalid", why: `${BANNED_FILE} is tracked by git, so the list itself would ship. Run: git rm --cached ${BANNED_FILE}` };
   const file = join(root, BANNED_FILE);
+  if (existsSync(file) && git(root, ["check-ignore", "-q", BANNED_FILE]).code !== 0) return { kind: "invalid", why: `${BANNED_FILE} is not in .gitignore, so git add -A would ship the list. Add a line ${BANNED_FILE} to .gitignore` };
   const banned = parseBanned(existsSync(file) ? readFileSync(file, "utf8") : null);
   if (banned.kind === "invalid") return banned;
   if (banned.kind === "none") return { kind: "skipped", why: banned.why };

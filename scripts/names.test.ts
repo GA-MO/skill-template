@@ -70,6 +70,14 @@ describe("checkNames on a real git repo", () => {
     unlinkSync(join(dir, "scratch.txt"));
   });
 
+  test("refuses to run when the list is not gitignored, before it reports the list as its own hit", () => {
+    writeFileSync(join(dir, ".gitignore"), "");
+    const result = checkNames(dir);
+    expect(result.kind).toBe("invalid");
+    if (result.kind === "invalid") expect(result.why).toContain("not in .gitignore");
+    writeFileSync(join(dir, ".gitignore"), ".banned-names\n");
+  });
+
   test("refuses to run when the list itself is tracked", () => {
     git("add", "-f", ".banned-names");
     const result = checkNames(dir);

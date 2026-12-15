@@ -63,7 +63,7 @@ export function newestAllowed(packument: Packument, now: Date): string | null {
   const cutoff = now.getTime() - COOLDOWN_DAYS * DAY_MS;
   const candidates = Object.entries(packument.time).flatMap(([version, published]) => {
     const versionParts = parts(version);
-    if (!versionParts || versionParts[0] !== latestParts[0]) return [];
+    if (!versionParts) return [];
     if (compare(versionParts, latestParts) > 0 || Date.parse(published) > cutoff) return [];
     return [{ version, versionParts }];
   });
@@ -74,10 +74,10 @@ export function classify(pinned: string, latest: string, allowed: string | null)
   const p = parts(pinned);
   const l = parts(latest);
   if (!p || !l) throw new Error(`cannot compare ${pinned} with ${latest}`);
-  if (allowed === null) return p[0] < l[0] ? { kind: "cooldown", latest } : { kind: "too-new", allowed: null };
+  if (allowed === null) return { kind: "too-new", allowed: null };
   const a = parts(allowed);
   if (!a) throw new Error(`cannot compare ${pinned} with ${allowed}`);
-  if (p[0] < l[0]) return { kind: "major-behind", latest };
+  if (p[0] < a[0]) return { kind: "major-behind", latest: allowed };
   if (compare(p, a) > 0) return { kind: "too-new", allowed };
   if (compare(p, a) < 0) return { kind: "patch-behind", allowed };
   return pinned === latest ? { kind: "latest" } : { kind: "cooldown", latest };
@@ -96,7 +96,7 @@ function describeStatus(status: Status): string {
     case "patch-behind":
       return `${status.allowed} allowed`;
     case "too-new":
-      return status.allowed === null ? `under ${COOLDOWN_DAYS} days old, and so is every release of this major; stay on the previous major` : `under ${COOLDOWN_DAYS} days old, use ${status.allowed}`;
+      return status.allowed === null ? `under ${COOLDOWN_DAYS} days old, and so is every release; wait before pinning it` : `under ${COOLDOWN_DAYS} days old, use ${status.allowed}`;
     case "major-behind":
       return `major behind ${status.latest}`;
   }
