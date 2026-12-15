@@ -146,13 +146,11 @@ describe("zip", () => {
 
 describe("skill/ runs on its own", () => {
   const scan = new Bun.Transpiler({ loader: "ts" });
-  const shipped = ["lib", "bin"].flatMap((d) =>
-    readdirSync(join(ROOT, "skill", d), { recursive: true, encoding: "utf8" })
-      .filter((f) => f.endsWith(".ts"))
-      .map((f) => join("skill", d, f)),
-  );
+  const shipped = readdirSync(join(ROOT, "skill"), { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.split("/").includes("tests") && !f.split("/").includes("node_modules"))
+    .map((f) => join("skill", f));
 
-  test.each(shipped)("%s imports only node: and files inside skill/, with .ts extensions", (file) => {
+  for (const file of shipped) test(`${file} imports only node: and files inside skill/, with .ts extensions`, () => {
     const source = readFileSync(join(ROOT, file), "utf8");
     for (const { path } of scan.scanImports(source.replace(/^#!.*\n/, ""))) {
       const ok = path.startsWith("node:") || (path.startsWith(".") && path.endsWith(".ts") && join(file, "..", path).startsWith("skill/"));

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="356" viewBox="0 0 760 356" role="img" aria-label="Is #777 text on a white button readable enough for body text? The skill runs node bin/contrast.ts '#777' '#fff' and answers from its output.">
+  <rect x="0.5" y="0.5" width="759" height="355" rx="16" fill="#f6f7f9" stroke="#e4e6eb"/>
+  <rect x="16" y="20" width="4" height="316" rx="2" fill="#2f5bd3"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+  <text x="40" y="64" fill="#16181d" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="600">Is #777 text on a white button readable enough for body text?</text>
+  <text x="40" y="116" fill="#4a505c">$ node bin/contrast.ts '#777' '#fff'</text>
+  <text x="40" y="142" fill="#16181d">#777777 on #ffffff: 4.48:1</text>
+  <text x="40" y="168" fill="#16181d">AA normal text      needs 4.5  <tspan fill="#b42318" font-weight="600">fail</tspan></text>
+  <text x="40" y="194" fill="#16181d">AA large text       needs 3    <tspan fill="#14773a" font-weight="600">pass</tspan></text>
+  <text x="40" y="220" fill="#16181d">AAA normal text     needs 7    <tspan fill="#b42318" font-weight="600">fail</tspan></text>
+  <text x="40" y="246" fill="#16181d">AAA large text      needs 4.5  <tspan fill="#b42318" font-weight="600">fail</tspan></text>
+  <text x="40" y="272" fill="#16181d">AA UI and graphics  needs 3    <tspan fill="#14773a" font-weight="600">pass</tspan></text>
+  <text x="40" y="298" fill="#16181d">Nearest foreground that passes AA normal text: #767676 (4.54:1)</text>
+  </g>
+</svg>

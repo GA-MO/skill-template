@@ -26,7 +26,8 @@ test("build writes the page, its scripts and styles with the version", async () 
     const html = readFileSync(join(out, "index.html"), "utf8");
     expect(html).toContain("my-skill v1.0.0");
     expect(html).not.toContain("{{");
-    for (const file of ["site.js", "demo.js", "style.css"]) expect(readFileSync(join(out, file), "utf8").length).toBeGreaterThan(0);
+    for (const file of ["site.js", "style.css"]) expect(readFileSync(join(out, file), "utf8").length).toBeGreaterThan(0);
+    for (const script of html.matchAll(/<script[^>]+src="([^"]+)"/g)) expect(readFileSync(join(out, script[1] ?? ""), "utf8").length).toBeGreaterThan(0);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
