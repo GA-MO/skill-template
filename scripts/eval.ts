@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { act, claudeVersion, judge, probe, type Fired } from "./claude.ts";
@@ -109,16 +109,9 @@ export function fingerprint(root: string, suite: Suite): string {
   if (suite === "triggers") return sha(readFileSync(join(root, SKILL_MD), "utf8"));
   const skill = join(root, "skill");
   const files = readdirSync(skill, { recursive: true, encoding: "utf8" })
-    .filter((f) => !f.split("/").includes("node_modules"))
+    .filter((f) => !f.split("/").includes("node_modules") && statSync(join(skill, f)).isFile())
     .toSorted()
-    .flatMap((f) => {
-      const full = join(skill, f);
-      try {
-        return [[f, readFileSync(full, "utf8")]];
-      } catch {
-        return [];
-      }
-    });
+    .map((f) => [f, readFileSync(join(skill, f), "utf8")]);
   return sha(files);
 }
 
