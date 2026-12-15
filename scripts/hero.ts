@@ -9,7 +9,7 @@ const COMMAND = ["node", "bin/contrast.ts", "#777", "#fff"] as const;
 type Line = { readonly text: string; readonly tone: "ask" | "command" | "out" | "pass" | "fail" | "gap" };
 
 function escape(text: string): string {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 }
 
 export function heroSvg(ask: string, command: string, output: string): string {

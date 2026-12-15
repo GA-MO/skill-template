@@ -73,7 +73,7 @@ Colours are `#rgb`, `#rrggbb` or `rgb(r, g, b)`. A colour with alpha is refused 
 | Every rule | AA and AAA for normal and large text, and AA for UI and graphics |
 | A fix | The nearest foreground in the same hue that passes AA for normal text, with its ratio |
 | Many pairs at once | One call measures any number of pairs |
-| No dependencies | Plain Node 22.18 or Bun runs it, so it works in the Claude app's sandbox too |
+| No dependencies | Plain Node 22.18 or Bun runs it, with only `node:` built-ins (a test checks every import) |
 
 ## Numbers
 
