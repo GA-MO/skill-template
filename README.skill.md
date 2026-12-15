@@ -83,7 +83,7 @@ Measured on 2026-12-15 on an Apple silicon Mac with Claude Code 2.1.340 and Opus
 | --- | --- | --- |
 | Trigger eval | 24 of 24 runs right: 4 prompts that should fire it, 4 traps that must not, 3 runs each | `bun run eval triggers --runs 3` |
 | Behaviour eval | 9 of 9 runs pass: 3 cases, 3 runs each, judged by a model | `bun run eval cases --runs 3` |
-| Release zip | 8,699 bytes, 14 entries | `bun run zip` |
+| Release zip | 8,742 bytes, 14 entries | `bun run zip` |
 | The script's library | 3,010 bytes minified, 1,451 bytes gzip | `bun build skill/lib/contrast.ts --minify --target node`, then `gzip -9 -c \| wc -c` |
 
 ## Develop

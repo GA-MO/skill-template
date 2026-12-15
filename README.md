@@ -108,11 +108,10 @@ Measured on 2026-12-15 on an Apple silicon Mac with Bun 1.4.4, Claude Code 2.1.3
 
 | What | Value | How |
 | --- | --- | --- |
-| 8 trigger prompts, 3 runs each | 24 of 24 right, 33.5 s | `bun run eval triggers --runs 3` |
-| 3 behaviour cases, 3 runs each, judged | 9 of 9 pass, 53.1 s | `bun run eval cases --runs 3` |
-| The same eval again, nothing changed | 0 model calls | the last line of `bun run eval` |
-| Unit tests | 149 tests, under 1 s | `bun test` |
-| Sample zip | 8,699 bytes, 14 entries | `bun run zip` |
+| 8 trigger prompts and 3 behaviour cases, 3 runs each | 24 of 24 trigger runs right, 9 of 9 case runs pass, 33 model runs in 66.0 s (one run; it is bound by model latency, and single-suite runs took 30.5 to 33.5 s for triggers and 34.6 to 53.1 s for cases) | `bun run eval --runs 3` |
+| The same eval again, nothing changed | 0 model calls, 33 results from cache | the last line of `bun run eval` |
+| Unit tests | 166 tests, under 1 s | `bun test` |
+| Sample zip | 8,742 bytes, 14 entries | `bun run zip` |
 
 ## Develop
 
